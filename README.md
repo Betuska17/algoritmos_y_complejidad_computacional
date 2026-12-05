@@ -123,7 +123,18 @@ El reproductor reutiliza el trabajo de la Etapa 1 de **Francisco Daniel Luna Per
 Los dos módulos se copiaron sin cambios.
 
 ## Créditos
-La música de este proyecto fue generada con Python utilizando el módulo estándar `wave`.
+Las siguientes melodias musicales de este proyecto fueron generada con Python utilizando el módulo estándar `wave`.
+
+1. Caminata Nocturna
+2. canciones_Amanecer en la Ciudad
+3. Lluvia de Verano
+
+Las siguientes composiciones musicales fueron descargadas del sitio:
+https://pixabay.com/es/users/twisterium-20030970/
+
+1. Twisterium-Christmas-Tune-645249
+2. twisterium-funky-pop-620321
+   Se incluyen los archivos de licencia.
 
 ## Equipo
 
