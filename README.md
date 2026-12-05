@@ -9,7 +9,7 @@ Continuación de **Surco**, la aplicación de catálogo musical de la Etapa 1, c
 
 | Inciso | Función | Dónde está en el código |
 |---|---|---|
-| a, b | Uso e importación de `tkinter.filedialog`, `pygame.mixer` y `os` | Inicio de `reproductor.py` |
+| a, b | Uso e importación de `tkinter.filedialog`, `pygame.mixer` y `os` (más `algoritmos` y `audio_local` de la Etapa 1) | Inicio de `reproductor.py` |
 | c | Reproducir, pausar, detener, adelantar/retroceder (siguiente/anterior canción) y avanzar/devolver 10 s | `reproducir()`, `pausar_o_continuar()`, `detener()`, `reiniciar()`, `siguiente()`, `anterior()`, `saltar()` |
 | d | Título de la canción seleccionada | `seleccionar()` |
 | e | Cargar canciones desde una carpeta y mostrarlas | `elegir_carpeta()`, `cargar_canciones()` |
@@ -84,13 +84,17 @@ Al abrirse, la aplicación carga automáticamente la carpeta `canciones/`. Con l
 4. **⏮** y **⏭** (barra inferior) cambian de canción. Al terminar una canción, se reproduce la siguiente.
 5. Los botones de **10 s** (con flechas hacia atrás y hacia adelante) devuelven o avanzan diez segundos dentro de la canción actual; si la canción estaba detenida, la inician y saltan desde el principio.
 6. El deslizador de la barra inferior ajusta el volumen de 0 a 100. Un clic en la bocina silencia el audio y otro clic regresa al volumen anterior.
-7. Un clic en el disco o en el nombre de la canción de la barra inferior abre el **modo tocadiscos** en pantalla completa: el vinil gira mientras suena la música y el brazo coloca la aguja sobre el disco. Se sale con **Esc** o con el botón **Salir**; la barra espaciadora reproduce o pausa.
+7. **Clic derecho** sobre una canción → **Agregar a la cola**. Las canciones en cola suenan en el orden en que se agregaron, con **⏭** o al terminar la actual.
+8. Un clic en el disco o en el nombre de la canción de la barra inferior abre el **modo tocadiscos** en pantalla completa: el vinil gira mientras suena la música y el brazo coloca la aguja sobre el disco. Se sale con **Esc** o con el botón **Salir**; la barra espaciadora reproduce o pausa.
 
 ## Estructura del repositorio
 
 ```
 ├── reproductor.py     # aplicación completa
+├── algoritmos.py      # Etapa 1: Quicksort, clave(), lista enlazada e índices
+├── audio_local.py     # Etapa 1: duración de archivos WAV
 ├── canciones/         # canciones de prueba (instrumentales originales generadas para el proyecto)
+├── audio_etapa1/      # composiciones WAV de la Etapa 1, para probar «Abrir carpeta»
 ├── requirements.txt   # dependencias
 ├── .gitattributes     # finales de línea iguales en Windows, macOS y Linux
 └── README.md
@@ -99,9 +103,24 @@ Al abrirse, la aplicación carga automáticamente la carpeta `canciones/`. Con l
 ## Algoritmos y estructuras utilizados
 
 - **Arreglo (lista de Python):** guarda los nombres de las canciones; el índice de la canción actual permite acceder a ella en O(1).
-- **Ordenamiento:** `sorted()` ordena alfabéticamente las canciones al cargarlas, en O(n log n).
+- **Ordenamiento:** el Quicksort iterativo de la Etapa 1 ordena alfabéticamente las canciones al cargarlas, en O(n log n) en promedio.
+- **Cola (FIFO):** `collections.deque` guarda las canciones agregadas con clic derecho; `append()` y `popleft()` son O(1).
 - **Recorrido circular:** `(indice + 1) % n` y `(indice - 1) % n` permiten pasar de la última canción a la primera y viceversa.
 - **Sondeo periódico:** `after(500, ...)` revisa cada medio segundo el tiempo de reproducción sin bloquear la interfaz.
+
+## Continuidad con la Etapa 1
+
+El reproductor reutiliza el trabajo de la Etapa 1 de **Francisco Daniel Luna Perdomo**:
+
+| Elemento de la Etapa 1 | Uso en la Etapa 2 |
+|---|---|
+| `algoritmos.py`: `quicksort()` y `clave()` | Ordenan la lista de canciones por título, sin distinguir mayúsculas ni acentos |
+| `audio_local.py`: `duracion_wav()` | Calcula la duración de los archivos WAV sin cargarlos completos |
+| Cola de reproducción con `deque` | Clic derecho → «Agregar a la cola»; ⏭ toma primero las canciones de la cola |
+| Diseño de Surco | Paleta de colores, panel lateral, tarjeta de encabezado y barra inferior |
+| Composiciones WAV | Carpeta `audio_etapa1/` |
+
+Los dos módulos se copiaron sin cambios.
 
 ## Equipo
 
