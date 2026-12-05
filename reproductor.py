@@ -324,6 +324,9 @@ class Reproductor:
 
         self.configurar_estilos()
         self.crear_interfaz()
+        self.configurar_atajos(self.ventana)
+        # En la lista, interceptar las flechas antes de que Treeview cambie de fila.
+        self.configurar_atajos(self.tabla)
 
         # e) Cargar automáticamente la carpeta "canciones" si existe
         if os.path.isdir(CARPETA_INICIAL):
@@ -387,6 +390,17 @@ class Reproductor:
 
         self.crear_item_menu(lateral, "Reproductor", "audifonos", None, activo=True)
         self.crear_item_menu(lateral, "Abrir carpeta", "carpeta", self.elegir_carpeta)
+
+        tk.Label(lateral, text="Atajos de teclado", bg=LATERAL, fg=ROSA,
+                 font=(FUENTE, -14, "bold")).pack(anchor="w", padx=22, pady=(28, 6))
+        atajos = tk.Frame(lateral, bg=LATERAL)
+        atajos.pack(anchor="w", padx=22)
+        ayudas = [("Espacio", "Tocar o pausar"), ("←  →", "Saltar 10 s"), ("↑  ↓", "Volumen ±5")]
+        for fila, (teclas, accion) in enumerate(ayudas):
+            tk.Label(atajos, text=teclas, bg=LATERAL, fg=TEXTO,
+                     font=(FUENTE, -13, "bold")).grid(row=fila, column=0, sticky="w", pady=3)
+            tk.Label(atajos, text=accion, bg=LATERAL, fg=TEXTO_SUAVE,
+                     font=(FUENTE, -13)).grid(row=fila, column=1, sticky="w", padx=(12, 0))
 
         perfil = tk.Frame(lateral, bg=LATERAL)
         perfil.pack(side="bottom", fill="x", padx=20, pady=14)
@@ -679,6 +693,24 @@ class Reproductor:
         else:
             self.reproducir()
 
+    def configurar_atajos(self, control):
+        """Comparte las mismas teclas entre el reproductor, la lista y el tocadiscos."""
+        for tecla in ("space", "Left", "Right", "Up", "Down"):
+            control.bind(f"<{tecla}>", self.usar_atajo)
+
+    def usar_atajo(self, evento):
+        tecla = evento.keysym
+        if tecla == "space":
+            self.alternar()
+        elif tecla in ("Left", "Right"):
+            self.saltar(-10 if tecla == "Left" else 10)
+        elif tecla in ("Up", "Down"):
+            # El deslizador limita el valor a 0–100 y actualiza el sonido y la bocina.
+            paso = 5 if tecla == "Up" else -5
+            self.volumen.set(self.volumen.get() + paso)
+            self.etiqueta_estado.config(text=f"Volumen: {self.volumen.get()}")
+        return "break"  # Evita que la misma pulsación llegue también a la ventana.
+
     def clic_en_cancion(self, evento):
         """Al hacer clic en una canción de la lista, se reproduce de inmediato."""
         fila = self.tabla.identify_row(evento.y)
@@ -934,7 +966,7 @@ class Tocadiscos(tk.Toplevel):
         self.id_salir = self.lienzo.create_window(0, 0, window=self.boton_salir, anchor="ne")
 
         self.bind("<Escape>", lambda e: self.cerrar())
-        self.bind("<space>", lambda e: app.alternar())
+        app.configurar_atajos(self)
         self.protocol("WM_DELETE_WINDOW", self.cerrar)
         self.lienzo.bind("<Configure>", lambda e: self.dibujar_fijo())
         self.focus_set()
@@ -948,13 +980,16 @@ class Tocadiscos(tk.Toplevel):
             pass
         self.app.tocadiscos = None
         self.destroy()
+        self.app.ventana.focus_set()
 
     # --- Medidas que dependen del tamaño de la pantalla ---------------------
     def medidas(self):
         w = max(self.lienzo.winfo_width(), 400)
         h = max(self.lienzo.winfo_height(), 400)
-        radio = min(w * 0.22, h * 0.29)
-        cx, cy = w / 2 - radio * 0.12, h * 0.40
+        # Dejar espacio para ver el volumen, el tiempo y el botón de pausa en pantallas bajas.
+        radio = min(w * 0.22, h * 0.29, (h - 270) / 2.16)
+        cx = w / 2 - radio * 0.12
+        cy = min(h * 0.40, h - 250 - radio * 1.08)
         return w, h, radio, cx, cy
 
     def dibujar_fijo(self):
@@ -1026,7 +1061,8 @@ class Tocadiscos(tk.Toplevel):
             titulo = "Sin canción"
         c.create_text(w / 2, y0, text=titulo, fill="#fff6ff",
                       font=(FUENTE, -max(int(h * 0.034), 18), "bold"), tags="movil")
-        c.create_text(w / 2, y0 + 40, text=f"Carpeta: {os.path.basename(app.carpeta)}",
+        detalle = f"Carpeta: {os.path.basename(app.carpeta)}   ·   Volumen: {app.volumen.get()} %"
+        c.create_text(w / 2, y0 + 40, text=detalle,
                       fill=TEXTO_SUAVE, font=(FUENTE, -14), tags="movil")
         transcurrido = min(app.posicion_actual(), app.duracion) if app.reproduciendo else 0
         ancho_barra = w * 0.36
