@@ -76,7 +76,7 @@ Al abrirse, la aplicación carga automáticamente la carpeta `canciones/`. Con l
 - Los tamaños de letra se definen en píxeles, para que los textos quepan igual en los botones en cualquier pantalla.
 - Las rutas de los archivos se construyen con `os.path`, que usa el separador correcto de cada sistema.
 
-## Uso
+## Comienza a utilizar Surco!
 
 1. Haz clic sobre una canción de la lista para reproducirla de inmediato, o selecciónala y presiona **Reproducir**.
 2. **Pausa** detiene momentáneamente la canción y el botón cambia a **Continuar**; al presionarlo otra vez (o al presionar **Reproducir**), la canción sigue desde el mismo punto. El botón rosa redondo de la barra inferior también alterna entre reproducir y pausar.
@@ -121,6 +121,9 @@ El reproductor reutiliza el trabajo de la Etapa 1 de **Francisco Daniel Luna Per
 | Composiciones WAV | Carpeta `audio_etapa1/` |
 
 Los dos módulos se copiaron sin cambios.
+
+## Créditos
+La música de este proyecto fue generada con Python utilizando el módulo estándar `wave`.
 
 ## Equipo
 
