@@ -25,7 +25,7 @@ La aplicación funciona en **Windows, macOS y Linux**.
 - `tkinter`, la biblioteca gráfica de Python
 - `pygame`, que se instala con `requirements.txt`
 
-| Sistema | ¿Trae tkinter? | Si falta |
+| Sistema | ¿Incluye tkinter? | Si no está incluido |
 |---|---|---|
 | Windows | Sí, con el instalador de [python.org](https://www.python.org/downloads/) (dejar marcada la opción *tcl/tk and IDLE*) | Volver a ejecutar el instalador y elegir *Modify* |
 | macOS | Sí, con el instalador de python.org; con Homebrew se instala aparte | `brew install python-tk@3.12` (misma versión que tu Python) |
