@@ -3,6 +3,11 @@ Surco · Reproductor de música - Proyecto Integrador, Etapa 2
 Algoritmos y Complejidad Computacional (UVM)
 
 Continúa la aplicación "Surco" de la Etapa 1 con un reproductor de escritorio.
+Se construye sobre el trabajo de la Etapa 1 de Francisco Daniel Luna Perdomo:
+    - algoritmos.py  -> su Quicksort y su función clave() ordenan la lista
+    - audio_local.py -> su función duracion_wav() mide los archivos WAV
+    - la cola de reproducción con deque, como en su reproductor de la Etapa 1
+    - el diseño visual de Surco (paleta, panel lateral y barra inferior)
 
 Bibliotecas que pide la actividad:
     - tkinter / tkinter.filedialog -> interfaz gráfica y selector de carpeta
@@ -19,6 +24,7 @@ Ejecutar:
 import os                                   # listar archivos y armar rutas
 import sys                                  # saber en qué sistema operativo corre
 import math                                 # giro del disco y del brazo del tocadiscos
+from collections import deque               # cola de reproducción (idea de la Etapa 1)
 import tkinter as tk                        # ventana, etiquetas, lienzos
 from tkinter import filedialog              # diálogo para elegir carpeta
 from tkinter import ttk                     # tabla de canciones
@@ -28,6 +34,9 @@ from tkinter import font as tkfont           # medir el ancho de los textos
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")   # oculta el saludo de pygame
 import pygame                               # instalar con: pip install pygame
 from pygame import mixer                    # módulo de audio de pygame
+
+from algoritmos import quicksort, clave     # Etapa 1 (Francisco): Quicksort y normalización
+from audio_local import duracion_wav        # Etapa 1 (Francisco): duración de un WAV
 
 
 # Formatos que pygame.mixer puede reproducir
@@ -83,6 +92,17 @@ def formato_tiempo(segundos):
     """Convierte segundos (por ejemplo 83.4) al texto m:ss (1:23)."""
     segundos = int(segundos)
     return f"{segundos // 60}:{segundos % 60:02d}"
+
+
+def medir_duracion(ruta):
+    """Duración en segundos. Para WAV usa duracion_wav() de la Etapa 1;
+    para MP3 y OGG (o un WAV comprimido) la calcula pygame."""
+    if ruta.lower().endswith(".wav"):
+        try:
+            return duracion_wav(ruta)
+        except ValueError:
+            pass
+    return mixer.Sound(ruta).get_length()
 
 
 def mezclar_color(c1, c2, t):
@@ -300,6 +320,7 @@ class Reproductor:
         self.reproduciendo = False # ¿hay una canción sonando o en pausa?
         self.pausado = False       # ¿la canción está en pausa?
         self.inicio = 0            # segundo desde el que se inició la reproducción
+        self.cola = deque()        # canciones elegidas para sonar después (primero en entrar, primero en salir)
 
         self.configurar_estilos()
         self.crear_interfaz()
@@ -461,6 +482,12 @@ class Reproductor:
         self.tabla.pack(side="left", fill="both", expand=True)
         # Un clic sobre una canción la reproduce de inmediato
         self.tabla.bind("<ButtonRelease-1>", self.clic_en_cancion)
+        # Clic derecho: menú para agregar la canción a la cola de reproducción
+        self.menu_cancion = tk.Menu(self.ventana, tearoff=0)
+        self.menu_cancion.add_command(label="Agregar a la cola", command=self.encolar)
+        for boton_derecho in ("<Button-2>", "<Button-3>"):   # clic derecho en macOS, Windows y Linux
+            self.tabla.bind(boton_derecho, self.abrir_menu_cancion)
+        self.fila_menu = None
 
         self.etiqueta_estado = tk.Label(principal, text="", bg=FONDO, fg=TEXTO_SUAVE,
                                         anchor="w", font=(FUENTE, -12))
@@ -563,10 +590,11 @@ class Reproductor:
         """Usa os para leer los archivos de audio y los muestra en la lista."""
         self.detener()
         self.carpeta = carpeta
-        self.canciones = sorted(
-            archivo for archivo in os.listdir(carpeta)
-            if archivo.lower().endswith(EXTENSIONES)
-        )
+        archivos = [archivo for archivo in os.listdir(carpeta)
+                    if archivo.lower().endswith(EXTENSIONES)]
+        # Quicksort de la Etapa 1: ordena por título sin importar mayúsculas ni acentos
+        self.canciones = quicksort(archivos, lambda archivo: clave(os.path.splitext(archivo)[0]))
+        self.cola.clear()
         self.tabla.delete(*self.tabla.get_children())
         for i, archivo in enumerate(self.canciones):
             nombre, extension = os.path.splitext(archivo)
@@ -672,7 +700,7 @@ class Reproductor:
             mixer.music.play()
             self.inicio = 0
             # Duración total: se lee el archivo como Sound para obtener su largo
-            self.duracion = mixer.Sound(ruta).get_length()
+            self.duracion = medir_duracion(ruta)
         except pygame.error as error:
             messagebox.showerror("Error", f"No se pudo reproducir el archivo:\n{error}")
             return
@@ -708,9 +736,34 @@ class Reproductor:
             self.etiqueta_estado.config(text="Reiniciada desde el principio")
 
     def siguiente(self):
-        """Adelantar: salta a la siguiente canción (al final vuelve a la primera)."""
-        if self.canciones:
+        """Adelantar: si hay canciones en la cola, toca la primera que entró;
+        si no, salta a la siguiente de la lista (al final vuelve a la primera)."""
+        if self.cola:
+            indice = self.cola.popleft()
+            self.reproducir_indice(indice)
+            self.etiqueta_estado.config(text=f"De la cola · quedan {len(self.cola)}")
+        elif self.canciones:
             self.reproducir_indice((self.indice + 1) % len(self.canciones))
+
+    def abrir_menu_cancion(self, evento):
+        """Muestra el menú del clic derecho sobre una canción."""
+        fila = self.tabla.identify_row(evento.y)
+        if not fila:
+            return
+        self.fila_menu = int(fila)
+        try:
+            self.menu_cancion.tk_popup(evento.x_root, evento.y_root)
+        finally:
+            self.menu_cancion.grab_release()
+
+    def encolar(self):
+        """Agrega la canción del clic derecho al final de la cola (deque.append)."""
+        if self.fila_menu is None:
+            return
+        self.cola.append(self.fila_menu)
+        nombre = os.path.splitext(self.canciones[self.fila_menu])[0]
+        self.etiqueta_estado.config(
+            text=f"En cola: {nombre} · {len(self.cola)} en la cola. Sonará con Siguiente o al terminar la actual.")
 
     def anterior(self):
         """Retroceder: regresa a la canción anterior (en la primera va a la última)."""
